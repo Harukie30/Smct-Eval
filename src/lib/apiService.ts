@@ -154,8 +154,12 @@ export const apiService = {
     return response.data;
   },
 
-  deleteUser: async (id: string | number): Promise<any> => {
-    const response = await api.post(`/deleteUser/${id}`);
+  deleteUser: async (id: string | number, reason?: string): Promise<any> => {
+    const trimmed = reason?.trim() ?? "";
+    const response = await api.post(
+      `/deleteUser/${id}`,
+      trimmed ? { reason: trimmed } : undefined
+    );
     return response.data;
   },
 

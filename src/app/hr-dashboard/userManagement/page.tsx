@@ -13,6 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -397,6 +398,7 @@ export default function UserManagementTab() {
   const dialogAnimationClass = useDialogAnimation({ duration: 0.4 });
   const [userToEdit, setUserToEdit] = useState<any>(null);
   const [employeeToDelete, setEmployeeToDelete] = useState<User | null>(null);
+  const [deleteReason, setDeleteReason] = useState("");
   const [deletingUserId, setDeletingUserId] = useState<number | null>(null);
   const [isEvaluationDeleteAlertOpen, setIsEvaluationDeleteAlertOpen] =
     useState(false);
@@ -712,6 +714,7 @@ export default function UserManagementTab() {
 
   const openDeleteModal = (employee: User) => {
     setEmployeeToDelete(employee);
+    setDeleteReason("");
     setIsDeleteModalOpen(true);
   };
 
@@ -1326,19 +1329,20 @@ export default function UserManagementTab() {
     }
   };
 
-  const handleDeleteEmployee = async (employee: any) => {
+  const handleDeleteEmployee = async (employee: any, reason: string) => {
     try {
       // Set deleting state to show skeleton animation
       setDeletingUserId(employee.id);
 
       // Close modal immediately
       setIsDeleteModalOpen(false);
+      setDeleteReason("");
 
       // Wait 2 seconds to show skeleton animation
       await new Promise((resolve) => setTimeout(resolve, 2000));
 
       // Actually delete the user
-      await apiService.deleteUser(employee.id);
+      await apiService.deleteUser(employee.id, reason);
 
       // Refresh data first, then reset deleting state after data loads
       await loadActiveUsers(activeSearchTerm, roleFilter, activeBranchFilter);
@@ -2025,6 +2029,7 @@ export default function UserManagementTab() {
           setIsDeleteModalOpen(open);
           if (!open) {
             setEmployeeToDelete(null);
+            setDeleteReason("");
           }
         }}
       >
@@ -2097,6 +2102,21 @@ export default function UserManagementTab() {
                 </div>
               </div>
             </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="delete-employee-reason" className="text-sm font-medium">
+                Reason for deletion
+              </Label>
+              <Textarea
+                id="delete-employee-reason"
+                value={deleteReason}
+                onChange={(e) => setDeleteReason(e.target.value)}
+                placeholder="Why is this employee being deleted?"
+                rows={4}
+                disabled={isDeletingEmployee}
+                className="resize-y"
+              />
+            </div>
           </div>
 
           <DialogFooter className="pt-6 px-2">
@@ -2106,21 +2126,23 @@ export default function UserManagementTab() {
                 onClick={() => {
                   setIsDeleteModalOpen(false);
                   setEmployeeToDelete(null);
+                  setDeleteReason("");
                 }}
                 className="text-white bg-red-600 hover:text-white hover:bg-red-700 cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0"
               >
                 Cancel
               </Button>
               <Button
-                disabled={isDeletingEmployee}
-                className={`bg-blue-600 hover:bg-blue-700 text-white cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 ${isDeletingEmployee ? "opacity-70 cursor-not-allowed hover:translate-y-0 hover:shadow-none" : ""}`}
+                disabled={isDeletingEmployee || deleteReason.trim() === ""}
+                className={`bg-blue-600 hover:bg-blue-700 text-white cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 ${isDeletingEmployee || deleteReason.trim() === "" ? "opacity-70 cursor-not-allowed hover:translate-y-0 hover:shadow-none" : ""}`}
                 onClick={async () => {
-                  if (!employeeToDelete) return;
+                  const reason = deleteReason.trim();
+                  if (!employeeToDelete || !reason) return;
 
                   setIsDeletingEmployee(true);
 
                   try {
-                    await handleDeleteEmployee(employeeToDelete);
+                    await handleDeleteEmployee(employeeToDelete, reason);
                   } finally {
                     setIsDeletingEmployee(false);
                   }
