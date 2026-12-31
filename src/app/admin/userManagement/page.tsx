@@ -28,6 +28,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -130,6 +131,7 @@ export default function UserManagementTab() {
   const dialogAnimationClass = useDialogAnimation({ duration: 0.4 });
   const [userToEdit, setUserToEdit] = useState<any>(null);
   const [employeeToDelete, setEmployeeToDelete] = useState<User | null>(null);
+  const [deleteReason, setDeleteReason] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
   const [deletingUserId, setDeletingUserId] = useState<number | null>(null);
   const [rejectingUserId, setRejectingUserId] = useState<number | null>(null);
@@ -429,6 +431,7 @@ export default function UserManagementTab() {
 
   const openDeleteModal = (employee: User) => {
     setEmployeeToDelete(employee);
+    setDeleteReason("");
     setIsDeleteModalOpen(true);
   };
 
@@ -625,17 +628,18 @@ export default function UserManagementTab() {
     }
   };
 
-  const handleDeleteEmployee = async (employee: any) => {
+  const handleDeleteEmployee = async (employee: any, reason: string) => {
     setIsDeleting(true);
     try {
       // Actually delete the user (show loading spinner in button while this happens)
-      await apiService.deleteUser(employee.id);
+      await apiService.deleteUser(employee.id, reason);
 
       // Set deleting state to show skeleton animation
       setDeletingUserId(employee.id);
 
       // Close modal after deletion API call completes
       setIsDeleteModalOpen(false);
+      setDeleteReason("");
 
       // Wait 2 seconds to show skeleton animation
       await new Promise((resolve) => setTimeout(resolve, 2000));
@@ -2223,10 +2227,11 @@ export default function UserManagementTab() {
           setIsDeleteModalOpen(open);
           if (!open) {
             setEmployeeToDelete(null);
+            setDeleteReason("");
           }
         }}
       >
-        <DialogContent className={`max-w-md p-6 ${dialogAnimationClass}`}>
+        <DialogContent className={`max-h-[90vh] max-w-md overflow-y-auto p-6 ${dialogAnimationClass}`}>
           <DialogHeader className="pb-4 bg-red-50 rounded-lg ">
             <DialogTitle className="text-red-800 flex items-center gap-2">
               <span className="text-xl">⚠️</span>
@@ -2297,6 +2302,21 @@ export default function UserManagementTab() {
                 </div>
               </div>
             </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="admin-delete-employee-reason" className="text-sm font-medium">
+                Reason for deletion
+              </Label>
+              <Textarea
+                id="admin-delete-employee-reason"
+                value={deleteReason}
+                onChange={(e) => setDeleteReason(e.target.value)}
+                placeholder="Why is this employee being deleted?"
+                rows={4}
+                disabled={isDeleting}
+                className="min-h-[96px] resize-y bg-white"
+              />
+            </div>
           </div>
 
           <DialogFooter className="pt-6 px-2">
@@ -2306,6 +2326,7 @@ export default function UserManagementTab() {
                 onClick={() => {
                   setIsDeleteModalOpen(false);
                   setEmployeeToDelete(null);
+                  setDeleteReason("");
                 }}
                 className="text-white bg-red-600 hover:text-white hover:bg-red-500 hover:scale-110 transition-transform duration-200 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer"
               >
@@ -2313,8 +2334,12 @@ export default function UserManagementTab() {
               </Button>
               <Button
                 className="bg-blue-600 hover:bg-red-700 text-white hover:scale-110 transition-transform duration-200 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
-                onClick={() => handleDeleteEmployee(employeeToDelete)}
-                disabled={isDeleting}
+                onClick={() => {
+                  const reason = deleteReason.trim();
+                  if (!employeeToDelete || !reason) return;
+                  void handleDeleteEmployee(employeeToDelete, reason);
+                }}
+                disabled={isDeleting || deleteReason.trim() === ""}
               >
                 {isDeleting ? (
                   <>

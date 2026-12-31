@@ -2033,7 +2033,7 @@ export default function UserManagementTab() {
           }
         }}
       >
-        <DialogContent className={`max-w-md p-6 ${dialogAnimationClass}`}>
+        <DialogContent className={`max-h-[90vh] max-w-md overflow-y-auto p-6 ${dialogAnimationClass}`}>
           <DialogHeader className="pb-4 bg-red-50 rounded-lg ">
             <DialogTitle className="text-red-800 flex items-center gap-2">
               <span className="text-xl">⚠️</span>
@@ -2114,7 +2114,7 @@ export default function UserManagementTab() {
                 placeholder="Why is this employee being deleted?"
                 rows={4}
                 disabled={isDeletingEmployee}
-                className="resize-y"
+                className="min-h-[96px] resize-y bg-white"
               />
             </div>
           </div>
