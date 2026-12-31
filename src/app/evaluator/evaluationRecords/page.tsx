@@ -417,6 +417,7 @@ export default function OverviewTab() {
   );
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [reviewToDelete, setReviewToDelete] = useState<Review | null>(null);
+  const [deleteReason, setDeleteReason] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
   const [activeRecordsTab, setActiveRecordsTab] =
     useState<EvaluationRecordsTabId>("all");
@@ -946,19 +947,24 @@ export default function OverviewTab() {
   const openDeleteModal = (review: Review) => {
     if (!isReviewDraft(review)) return;
     setReviewToDelete(review);
+    setDeleteReason("");
     setIsDeleteModalOpen(true);
   };
 
   const closeDeleteModal = () => {
     setIsDeleteModalOpen(false);
     setReviewToDelete(null);
+    setDeleteReason("");
   };
 
-  const handleDeleteEvaluation = async (submission: Review | null) => {
-    if (!submission || !isReviewDraft(submission)) return;
+  const handleDeleteEvaluation = async (
+    submission: Review | null,
+    reason: string
+  ) => {
+    if (!submission || !isReviewDraft(submission) || !reason.trim()) return;
     setIsDeleting(true);
     try {
-      await clientDataService.deleteSubmission(submission.id);
+      await clientDataService.deleteSubmission(submission.id, reason);
       await handleRefresh();
       toastMessages.evaluation.deleted(
         `${submission.employee?.fname ?? ""} ${submission.employee?.lname ?? ""}`.trim() ||
@@ -1915,7 +1921,7 @@ export default function OverviewTab() {
             }
           }}
         >
-          <DialogContent className={`max-w-md p-6 ${dialogAnimationClass}`}>
+          <DialogContent className={`max-h-[90vh] max-w-md overflow-y-auto p-6 ${dialogAnimationClass}`}>
             <DialogHeader className="rounded-lg bg-red-50 pb-4">
               <DialogTitle className="flex items-center gap-2 text-red-800">
                 <span className="text-xl">⚠️</span>
@@ -1935,6 +1941,21 @@ export default function OverviewTab() {
               </DialogDescription>
             </DialogHeader>
 
+            <div className="space-y-2 px-1 pt-4">
+              <Label htmlFor="delete-evaluation-reason" className="text-sm font-medium">
+                Reason for deletion
+              </Label>
+              <Textarea
+                id="delete-evaluation-reason"
+                value={deleteReason}
+                onChange={(e) => setDeleteReason(e.target.value)}
+                placeholder="Why is this evaluation being deleted?"
+                rows={4}
+                disabled={isDeleting}
+                className="min-h-[96px] resize-y bg-white"
+              />
+            </div>
+
             <DialogFooter className="pt-4">
               <div className="flex w-full justify-end space-x-4">
                 <Button
@@ -1946,8 +1967,10 @@ export default function OverviewTab() {
                 </Button>
                 <Button
                   className="cursor-pointer bg-red-600 text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
-                  onClick={() => void handleDeleteEvaluation(reviewToDelete)}
-                  disabled={isDeleting || !reviewToDelete}
+                  onClick={() =>
+                    void handleDeleteEvaluation(reviewToDelete, deleteReason.trim())
+                  }
+                  disabled={isDeleting || !reviewToDelete || deleteReason.trim() === ""}
                 >
                   {isDeleting ? (
                     <div className="flex items-center gap-2">

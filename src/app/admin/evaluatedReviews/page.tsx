@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -86,6 +87,7 @@ export default function OverviewTab() {
   const [perPage, setPerPage] = useState(0);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [reviewToDelete, setReviewToDelete] = useState<Review | null>(null);
+  const [deleteReason, setDeleteReason] = useState("");
   const [evaluationActionError, setEvaluationActionError] = useState<{
     title: string;
     message: string;
@@ -270,15 +272,17 @@ export default function OverviewTab() {
     setIsViewResultsModalOpen(true);
   };
 
-  const handleDeleteClick = async (submission: any) => {
+  const handleDeleteClick = async (submission: any, reason: string) => {
+    if (!submission || !reason.trim()) return;
     setIsDeleting(true);
     try {
-      await clientDataService.deleteSubmission(submission.id);
+      await clientDataService.deleteSubmission(submission.id, reason);
       await handleRefresh();
       toastMessages.evaluation.deleted(
         submission.employee?.fname + " " + submission.employee?.lname
       );
       setReviewToDelete(null);
+      setDeleteReason("");
       setIsDeleteModalOpen(false);
     } catch (error) {
       setEvaluationActionError({
@@ -286,6 +290,7 @@ export default function OverviewTab() {
         message: getDeleteEvaluationErrorMessage(error),
       });
       setReviewToDelete(null);
+      setDeleteReason("");
       setIsDeleteModalOpen(false);
     } finally {
       setIsDeleting(false);
@@ -294,6 +299,7 @@ export default function OverviewTab() {
 
   const openDeleteModal = (review: Review) => {
     setReviewToDelete(review);
+    setDeleteReason("");
     setIsDeleteModalOpen(true);
   };
   
@@ -852,10 +858,11 @@ export default function OverviewTab() {
             setIsDeleteModalOpen(open);
             if (!open) {
               setReviewToDelete(null);
+              setDeleteReason("");
             }
           }}
         >
-          <DialogContent className={`max-w-md p-6 ${dialogAnimationClass}`}>
+          <DialogContent className={`max-h-[90vh] max-w-md overflow-y-auto p-6 ${dialogAnimationClass}`}>
             <DialogHeader className="pb-4 bg-red-50 rounded-lg ">
               <DialogTitle className="text-red-800 flex items-center gap-2">
                 <span className="text-xl">⚠️</span>
@@ -926,6 +933,21 @@ export default function OverviewTab() {
                   </div>
                 </div>
               </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="admin-delete-evaluation-reason" className="text-sm font-medium">
+                  Reason for deletion
+                </Label>
+                <Textarea
+                  id="admin-delete-evaluation-reason"
+                  value={deleteReason}
+                  onChange={(e) => setDeleteReason(e.target.value)}
+                  placeholder="Why is this evaluation being deleted?"
+                  rows={4}
+                  disabled={isDeleting}
+                  className="min-h-[96px] resize-y bg-white"
+                />
+              </div>
             </div>
 
             <DialogFooter className="pt-6 px-2">
@@ -935,6 +957,7 @@ export default function OverviewTab() {
                   onClick={() => {
                     setIsDeleteModalOpen(false);
                     setReviewToDelete(null);
+                    setDeleteReason("");
                   }}
                   className="text-white bg-red-600 hover:text-white hover:bg-red-500 cursor-pointer hover:scale-110 transition-transform duration-200 shadow-lg hover:shadow-xl transition-all duration-300"
                 >
@@ -942,8 +965,10 @@ export default function OverviewTab() {
                 </Button>
                 <Button
                   className="bg-blue-600 hover:bg-red-700 text-white cursor-pointer hover:scale-110 transition-transform duration-200 shadow-lg hover:shadow-xl transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
-                  onClick={() => handleDeleteClick(reviewToDelete)}
-                  disabled={isDeleting}
+                  onClick={() =>
+                    void handleDeleteClick(reviewToDelete, deleteReason.trim())
+                  }
+                  disabled={isDeleting || deleteReason.trim() === ""}
                 >
                   {isDeleting ? (
                     <>

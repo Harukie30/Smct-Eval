@@ -352,9 +352,14 @@ export const apiService = {
   },
 
   deleteSubmission: async (
-    id: number
+    id: number,
+    reason?: string
   ): Promise<{ success: boolean; message: string }> => {
-    const delete_eval = await api.post(`/deleteEval/${id}`);
+    const trimmed = reason?.trim() ?? "";
+    const delete_eval = await api.post(
+      `/deleteEval/${id}`,
+      trimmed ? { reason: trimmed } : undefined
+    );
     return delete_eval.data;
   },
 
